@@ -625,18 +625,20 @@ box.insertBefore(bar,t);box.classList.add('tabbed');pick(0)});})();
   var secs = [].slice.call(document.querySelectorAll('section[id]'));
   if ('IntersectionObserver' in window && secs.length){
     var seen = {};
+    /* Watch each section's heading (not the whole section): very tall sections never reach a visible-area threshold. */
     var io = new IntersectionObserver(function(entries){
       entries.forEach(function(en){
         if (!en.isIntersecting) return;
-        var id = en.target.id;
+        var sec = en.target.closest('section[id]') || en.target;
+        var id = sec.id;
         if (seen[id]) return;
         seen[id] = 1;
         cap('case_section_viewed', {case_study: cs, lang: lang, section: id,
-          section_index: secs.indexOf(en.target) + 1, sections_total: secs.length});
+          section_index: secs.indexOf(sec) + 1, sections_total: secs.length});
         io.unobserve(en.target);
       });
-    }, {threshold: 0.15});
-    secs.forEach(function(s){ io.observe(s); });
+    }, {threshold: 0, rootMargin: '0px 0px -25% 0px'});
+    secs.forEach(function(s){ io.observe(s.querySelector('h1,h2') || s); });
   }
   var marks = [25, 50, 75, 100], done = {};
   function onScroll(){
