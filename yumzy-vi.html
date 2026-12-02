@@ -613,5 +613,48 @@ box.insertBefore(bar,t);box.classList.add('tabbed');pick(0)});})();
 </script>
 <script src="logo.js?v=20261119"></script>
 <script src="fj.js?v=20261124b"></script>
+<script>
+/* Reading-depth analytics (PostHog): section views + scroll milestones, once per page view */
+(function(){
+  var path = location.pathname.replace(/^\//,'').replace(/\.html$/,'');
+  var lang = /-vi$/.test(path) ? 'vi' : 'en';
+  var cs = path.replace(/-vi$/,'') || 'index';
+  function cap(name, props){
+    try { if (window.posthog) window.posthog.capture(name, props); } catch(e){}
+  }
+  var secs = [].slice.call(document.querySelectorAll('section[id]'));
+  if ('IntersectionObserver' in window && secs.length){
+    var seen = {};
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (!en.isIntersecting) return;
+        var id = en.target.id;
+        if (seen[id]) return;
+        seen[id] = 1;
+        cap('case_section_viewed', {case_study: cs, lang: lang, section: id,
+          section_index: secs.indexOf(en.target) + 1, sections_total: secs.length});
+        io.unobserve(en.target);
+      });
+    }, {threshold: 0.15});
+    secs.forEach(function(s){ io.observe(s); });
+  }
+  var marks = [25, 50, 75, 100], done = {};
+  function onScroll(){
+    var h = document.documentElement;
+    var depth = Math.round(((window.pageYOffset || h.scrollTop) + window.innerHeight) / h.scrollHeight * 100);
+    marks.forEach(function(m){
+      if (depth >= m - (m === 100 ? 2 : 0) && !done[m]){
+        done[m] = 1;
+        cap('case_scroll_depth', {case_study: cs, lang: lang, depth: m});
+      }
+    });
+  }
+  var t;
+  window.addEventListener('scroll', function(){
+    if (t) return;
+    t = setTimeout(function(){ t = null; onScroll(); }, 250);
+  }, {passive: true});
+})();
+</script>
 </body>
 </html>
